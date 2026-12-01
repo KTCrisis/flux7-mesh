@@ -75,6 +75,22 @@ trap 'rm -rf "$TMP"' EXIT
 
 say "Downloading ${URL}"
 curl -fsSL "$URL" -o "$TMP/mesh7.tar.gz" || die "download failed: ${URL}"
+
+# The release publishes checksums.txt next to the archives: the archive must
+# match its line before anything is unpacked or installed.
+SUMS_URL="${URL%/*}/checksums.txt"
+curl -fsSL "$SUMS_URL" -o "$TMP/checksums.txt" || die "download failed: ${SUMS_URL}"
+WANT="$(awk -v f="$ASSET" '$2 == f { print $1 }' "$TMP/checksums.txt")"
+[ -n "$WANT" ] || die "${ASSET} is not listed in ${SUMS_URL}"
+if command -v sha256sum >/dev/null 2>&1; then
+  GOT="$(sha256sum "$TMP/mesh7.tar.gz" | awk '{ print $1 }')"
+elif command -v shasum >/dev/null 2>&1; then
+  GOT="$(shasum -a 256 "$TMP/mesh7.tar.gz" | awk '{ print $1 }')"
+else
+  die "sha256sum or shasum is required to verify the download"
+fi
+[ "$GOT" = "$WANT" ] || die "checksum mismatch for ${ASSET}: expected ${WANT}, got ${GOT}"
+say "Checksum verified (sha256 ${WANT})"
 tar -xzf "$TMP/mesh7.tar.gz" -C "$TMP"
 
 mkdir -p "$PREFIX"
