@@ -123,6 +123,7 @@ if [ ! -f "$CONFIG" ]; then
   cat > "$CONFIG" <<CFG
 # mesh7 config: add your MCP servers and rules, see
 # https://docs.flux7.art/mesh7/configuration/
+host: 127.0.0.1         # this machine only; 0.0.0.0 to listen on every interface
 port: 9090
 approval:
   channel: queue          # a service has no terminal: answer with 'mesh7 approve <id>'
