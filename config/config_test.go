@@ -730,3 +730,46 @@ func TestLoadRejectsUnknownPolicyAction(t *testing.T) {
 		}
 	}
 }
+
+func TestListenAddrFollowsHost(t *testing.T) {
+	cases := []struct {
+		host       string
+		addr       string
+		local      string
+		everywhere bool
+	}{
+		{"", ":9090", "http://localhost:9090", true},
+		{"127.0.0.1", "127.0.0.1:9090", "http://localhost:9090", false},
+		{"localhost", "localhost:9090", "http://localhost:9090", false},
+		{"::1", "[::1]:9090", "http://localhost:9090", false},
+		{"0.0.0.0", "0.0.0.0:9090", "http://localhost:9090", false},
+		{"192.168.1.20", "192.168.1.20:9090", "http://192.168.1.20:9090", false},
+	}
+	for _, c := range cases {
+		yaml := "port: 9090\n"
+		if c.host != "" {
+			yaml += "host: \"" + c.host + "\"\n"
+		}
+		cfg, err := Load(writeTempFile(t, yaml))
+		if err != nil {
+			t.Fatalf("host %q: Load: %v", c.host, err)
+		}
+		if got := cfg.ListenAddr(); got != c.addr {
+			t.Errorf("host %q: ListenAddr = %q, want %q", c.host, got, c.addr)
+		}
+		if got := cfg.LocalURL(); got != c.local {
+			t.Errorf("host %q: LocalURL = %q, want %q", c.host, got, c.local)
+		}
+		if got := cfg.ListensEverywhere(); got != c.everywhere {
+			t.Errorf("host %q: ListensEverywhere = %v, want %v", c.host, got, c.everywhere)
+		}
+	}
+}
+
+func TestHostMustBeAnAddress(t *testing.T) {
+	for _, host := range []string{"my-laptop.lan", "127.0.0.1:9090", "http://localhost"} {
+		if _, err := Load(writeTempFile(t, "port: 9090\nhost: \""+host+"\"\n")); err == nil {
+			t.Errorf("host %q: Load accepted it, want an error", host)
+		}
+	}
+}

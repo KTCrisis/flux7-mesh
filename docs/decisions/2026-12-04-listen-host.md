@@ -1,0 +1,7 @@
+# `host` chooses the address mesh7 binds to
+
+- **Problem**: the daemon listened on `:port`, every interface, with no way to say otherwise. On a WSL2 workstation the question never showed. On a laptop running Omarchy (2026-12-04) the port was reachable from the Wi-Fi, with a reduced config that had no token, and only the host firewall stood in front of `POST /tool/{name}`.
+- **Decision**: a `host` key in the config. Empty keeps the old behaviour, every interface, and the daemon now says so with a warning at start. `127.0.0.1` (or `::1`, `localhost`) keeps the mesh on the machine. `0.0.0.0` states that listening everywhere is intended and silences the warning. Anything that is not an IP address or `localhost` is refused by `Load`, so `mesh7 validate` reports it.
+- **Why**: the default is unchanged because sidecar and container deployments rely on it; changing it would cut them off on upgrade. A hostname is refused because it would bind to whatever it resolves to at start-up.
+- **Limit**: `mesh7 --mcp` and the operator CLI still look for the daemon on `localhost`. With a `host` that is neither empty nor a loopback, point them at it (`MESH_URL`); the stdio auto-proxy will not find it by itself.
+- **Where**: `Host`, `validateHost`, `ListenAddr`, `LocalURL`, `ListensEverywhere` in `config/config.go`; `ServeHTTP` in `cmd/mesh7/mesh.go`; the approval listener of `--mcp` in `cmd/mesh7/main.go`; tests `TestListenAddrFollowsHost` and `TestHostMustBeAnAddress` in `config/config_test.go`; `examples/filesystem.yaml`.

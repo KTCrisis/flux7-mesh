@@ -29,6 +29,8 @@ mesh7 --version
 Create `config.yaml`:
 
 ```yaml
+host: 127.0.0.1   # only this machine can reach the mesh; without it, every interface
+
 mcp_servers:
   - name: filesystem
     transport: stdio
