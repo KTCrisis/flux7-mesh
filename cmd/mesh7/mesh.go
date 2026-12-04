@@ -412,18 +412,22 @@ func initMesh(configPath string, portOverride int, specURL, backendURL string) (
 }
 
 func (m *meshState) ServeHTTP() error {
-	addr := fmt.Sprintf(":%d", m.cfg.Port)
+	addr := m.cfg.ListenAddr()
+	base := m.cfg.LocalURL()
 	slog.Info("mesh7 daemon listening", "addr", addr, "version", version)
+	if m.cfg.ListensEverywhere() {
+		slog.Warn("listening on every network interface: set `host: 127.0.0.1` to keep the mesh on this machine, or `host: 0.0.0.0` to say this is intended")
+	}
 	slog.Info("endpoints",
-		"tool_call", fmt.Sprintf("POST http://localhost%s/tool/{name}", addr),
-		"list_tools", fmt.Sprintf("GET  http://localhost%s/tools", addr),
-		"mcp_http", fmt.Sprintf("POST http://localhost%s/mcp", addr),
-		"approvals", fmt.Sprintf("GET  http://localhost%s/approvals", addr),
-		"mcp_servers", fmt.Sprintf("GET  http://localhost%s/mcp-servers", addr),
-		"traces", fmt.Sprintf("GET  http://localhost%s/traces", addr),
-		"otel_traces", fmt.Sprintf("GET  http://localhost%s/otel-traces", addr),
-		"health", fmt.Sprintf("GET  http://localhost%s/health", addr),
-		"version", fmt.Sprintf("GET  http://localhost%s/version", addr),
+		"tool_call", "POST "+base+"/tool/{name}",
+		"list_tools", "GET  "+base+"/tools",
+		"mcp_http", "POST "+base+"/mcp",
+		"approvals", "GET  "+base+"/approvals",
+		"mcp_servers", "GET  "+base+"/mcp-servers",
+		"traces", "GET  "+base+"/traces",
+		"otel_traces", "GET  "+base+"/otel-traces",
+		"health", "GET  "+base+"/health",
+		"version", "GET  "+base+"/version",
 	)
 
 	srv := &http.Server{Addr: addr, Handler: m.handler}

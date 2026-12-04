@@ -114,9 +114,9 @@ func main() {
 	defer m.Close()
 
 	if *mcpMode {
-		addr := fmt.Sprintf(":%d", m.cfg.Port)
+		addr := m.cfg.ListenAddr()
 		go func() {
-			slog.Info("approval API available", "url", fmt.Sprintf("http://localhost%s/approvals", addr))
+			slog.Info("approval API available", "url", m.cfg.LocalURL()+"/approvals")
 			if err := http.ListenAndServe(addr, m.handler); err != nil {
 				slog.Error("approval HTTP server failed", "error", err)
 			}

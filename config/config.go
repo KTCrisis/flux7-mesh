@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -14,7 +15,12 @@ import (
 )
 
 type Config struct {
-	Port         int    `yaml:"port"`
+	Port int `yaml:"port"`
+	// Host is the address the daemon binds to. Empty (the default) means every
+	// interface, as before. "127.0.0.1" keeps the mesh on the machine: the
+	// choice for a workstation or a laptop, where the port would otherwise be
+	// reachable from whatever network the machine joins.
+	Host         string `yaml:"host,omitempty"`
 	StoragePath  string `yaml:"storage_path"` // SQLite DB for durable state (approvals, grants)
 	TraceFile    string `yaml:"trace_file"`
 	OTELEndpoint string `yaml:"otel_endpoint"` // "stdout" or "http://localhost:4318" (OTLP HTTP)
@@ -365,6 +371,9 @@ func Load(path string) (*Config, error) {
 	if cfg.Port == 0 {
 		cfg.Port = 9090
 	}
+	if err := cfg.validateHost(); err != nil {
+		return nil, err
+	}
 	// Only header values are expanded: the rest of the file is taken literally,
 	// so a "$" in a policy or a path never turns into an environment lookup.
 	for k, v := range cfg.OTELHeaders {
@@ -406,6 +415,38 @@ func Load(path string) (*Config, error) {
 	}
 	return &cfg, nil
 }
+
+// validateHost accepts an IP address or "localhost". A hostname is refused: it
+// would bind to whatever it resolves to at start-up, which is the surprise this
+// setting exists to remove.
+func (c *Config) validateHost() error {
+	c.Host = strings.TrimSpace(c.Host)
+	if c.Host == "" || c.Host == "localhost" || net.ParseIP(c.Host) != nil {
+		return nil
+	}
+	return fmt.Errorf("host %q: want an IP address (127.0.0.1, ::1, 0.0.0.0) or localhost", c.Host)
+}
+
+// ListenAddr is the address the HTTP server binds to: ":9090" when no host is
+// set, "127.0.0.1:9090" or "[::1]:9090" otherwise.
+func (c *Config) ListenAddr() string {
+	return net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
+}
+
+// LocalURL is the base URL to reach the daemon from the machine it runs on, for
+// log lines and local clients. It names the bound address when that address is
+// not the loopback, since "localhost" would then not answer.
+func (c *Config) LocalURL() string {
+	host := "localhost"
+	if ip := net.ParseIP(c.Host); ip != nil && !ip.IsLoopback() && !ip.IsUnspecified() {
+		host = c.Host
+	}
+	return "http://" + net.JoinHostPort(host, strconv.Itoa(c.Port))
+}
+
+// ListensEverywhere reports that no host was chosen, so the port is open on
+// every interface. An explicit "0.0.0.0" or "::" is a decision and returns false.
+func (c *Config) ListensEverywhere() bool { return c.Host == "" }
 
 func (c *Config) validateOpenAPIs() error {
 	for i, oa := range c.OpenAPIs {
