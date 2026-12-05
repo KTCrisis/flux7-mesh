@@ -10,12 +10,12 @@
 #   ./run.sh stop
 #
 # MESH7 (default: mesh7 on PATH) and CONSOLE_DIR (a built flux7-console
-# frontend, default ~/flux7-console/frontend) can be overridden.
+# frontend, default ~/flux7/console/frontend) can be overridden.
 set -eu
 cd "$(dirname "$0")"
 DEMO="$PWD"
 MESH7="${MESH7:-mesh7}"
-CONSOLE_DIR="${CONSOLE_DIR:-$HOME/flux7-console/frontend}"
+CONSOLE_DIR="${CONSOLE_DIR:-$HOME/flux7/console/frontend}"
 export MESH_TRACE_KEY="${MESH_TRACE_KEY:-demo-key-not-a-secret}"
 mkdir -p state
 

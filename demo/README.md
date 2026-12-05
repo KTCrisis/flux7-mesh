@@ -5,7 +5,7 @@ next to anything already running (mesh on `:9191`, console on `:3118`).
 
 Needs `mesh7` on the PATH (v0.17.3 or later), Python 3, and optionally a built
 [flux7-console](https://github.com/KTCrisis/flux7-console) frontend
-(`CONSOLE_DIR`, default `~/flux7-console/frontend`).
+(`CONSOLE_DIR`, default `~/flux7/console/frontend`).
 
 ```bash
 ./run.sh start                 # mesh + console; the CRM catalogue is pinned on first sight
