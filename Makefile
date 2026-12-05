@@ -2,7 +2,9 @@ VERSION  ?= $(shell git describe --tags --match 'v*' --always)  # binary tags on
 COMMIT   ?= $(shell git rev-parse --short HEAD)
 DATE     ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS  := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)
-BIN      := $(HOME)/go/bin/mesh7
+# Same default as install.sh; the systemd services run $(PREFIX)/mesh7.
+PREFIX   ?= $(HOME)/.local/bin
+BIN      := $(PREFIX)/mesh7
 
 .PHONY: build install test lint deadcode clean release-dry
 
@@ -10,6 +12,7 @@ build:
 	go build -ldflags "$(LDFLAGS)" -o mesh7 ./cmd/mesh7
 
 install:
+	@mkdir -p $(PREFIX)
 	go build -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/mesh7
 	@echo "installed $(BIN)"
 
