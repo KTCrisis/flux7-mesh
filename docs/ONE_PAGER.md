@@ -31,7 +31,7 @@ Agent (Claude Code, Agent SDK, LangChain, script, cron)
 The agent does not know the proxy is there. It calls a tool and gets a result. The governance layer is invisible to the agent and visible to the operator.
 
 **In:** MCP over stdio, SSE and Streamable HTTP · OpenAPI specs (URL or file) · CLI binaries
-**Out:** MCP stdio (Claude Code, Cursor) · MCP Streamable HTTP at `POST /mcp` (Anthropic Managed Agents) · HTTP REST at `POST /tool/{name}` · policy-only evaluation at `POST /decide`
+**Out:** MCP stdio (Claude Code, Antigravity CLI, Cursor) · MCP Streamable HTTP at `POST /mcp` (Anthropic Managed Agents) · HTTP REST at `POST /tool/{name}` · policy-only evaluation at `POST /decide`
 
 ## What makes it different
 
@@ -59,8 +59,8 @@ Closest comparable: Microsoft Agent Governance Toolkit, but middleware rather th
 
 This is an operational argument, not an aesthetic one.
 
-- **No runtime to install.** A static binary, four platforms via goreleaser. No interpreter, no virtualenv, no version drift between the box that governs and the box that runs.
-- **Zero CGO.** The only dependencies are `gopkg.in/yaml.v3` and `modernc.org/sqlite`, a pure-Go SQLite. Cross-compilation stays trivial and the container is a scratch image with one file in it.
+- **No runtime to install.** A static binary for Linux, macOS and Windows. No interpreter, no virtualenv, no version drift between the box that governs and the box that runs.
+- **Zero CGO.** A handful of direct dependencies, all pure Go, SQLite included. Cross-compilation stays trivial.
 - **It can run where the agent runs.** A sidecar has to be cheap enough to put next to every workload. A JVM or a Python service with a dependency tree is not; a few megabytes of static ELF is.
 - **The governance plane must not be the fragile one.** A policy engine that fails to start because of a transitive dependency conflict fails open in practice, since the operator disables it. Fewer moving parts is a security property.
 - **Concurrency is in the language.** Blocking approvals, upstream MCP subprocesses, the trace writer and the policy watcher are goroutines with explicit locking, not an event loop shared with user code.
@@ -82,7 +82,7 @@ Managed  ───/mcp──┤                                          │
                                 supervisor (polls one queue)
 ```
 
-`mesh7 --mcp` now probes `/health` before any initialisation. If a daemon answers, the process becomes a 96-line stdio-to-HTTP shuttle instead of a second mesh; if nothing answers, it falls through to the embedded behaviour. The same client configuration works either way, with no flag to flip.
+`mesh7 --mcp` now probes `/health` before any initialisation. If a daemon answers, the process becomes a small stdio-to-HTTP shuttle instead of a second mesh; if nothing answers, it falls through to the embedded behaviour. The same client configuration works either way, with no flag to flip.
 
 The shuttle carries `Mcp-Session-Id` in both directions and releases it on exit, so sessions are first-class server-side objects. It sets `Authorization` per connection, a validated JWT when `MESH_AGENT_TOKEN` is present and the per-agent bearer otherwise, so the daemon sees distinct identities on a shared port and the specificity sort gives each one its own rules.
 
@@ -109,10 +109,11 @@ Auto-approval is skipped whenever the arguments carry a prompt-injection pattern
 - **Data plane and control plane are separate.** Tool calls, `/decide`, `/mcp` and `/health` are never admin-gated. Traces, approvals, grants, policies and metrics require a bearer token, or are restricted to loopback when none is set, compared in constant time.
 - **Loop detection.** A fourth call of the same tool with the same arguments within ten seconds is refused. An agent stuck in a retry loop is an agent-specific failure mode that no API gateway models.
 
-## Current state (August 2026, v0.15.1)
+## What is in the box
 
-- 374 Go test functions across 17 packages, race clean, plus the Python SDK suite; CI on every push
-- Identity: JWT validated against JWKS with issuer and audience checks; the plaintext agent header is opt-in, off by default
+What each version added is in the [releases](https://github.com/KTCrisis/flux7-mesh/releases).
+
+- Identity: JWT validated against JWKS with issuer and audience checks. Once JWT is configured, the plaintext agent header is refused unless you opt in
 - Import: MCP over stdio, SSE and Streamable HTTP; OpenAPI; CLI binaries with a tightening-only dispatch floor
 - Governance: per-agent policy files, specificity sort, hot reload, numeric and string conditions on arguments
 - Approval: routing via `queue | tty | tty-fallback`, temporal grants recording their origin, SQLite persistence
@@ -125,6 +126,7 @@ Auto-approval is skipped whenever the arguments carry a prompt-injection pattern
 Stated plainly, because a governance tool that oversells itself is worse than none.
 
 - Policy conditions match text, case-sensitively. Denying `rm -rf` does not stop `RM -RF` or a base64 payload. Semantic conditions are the open work item.
+- Without JWT, an agent's name is declared, not proven: any local process can claim another's. Enough to separate the agents of one user, not to stop a hostile one.
 - Injection detection is a regex tripwire wired to auto-approval, not a defence.
 - CLI positional arguments are metacharacter-filtered but not allowlisted; the allowlist governs flags.
 - Rate-limit counters live in memory and reset with the daemon. Approvals and grants do not.
@@ -139,7 +141,7 @@ go install github.com/KTCrisis/flux7-mesh/cmd/mesh7@latest
 mesh7 serve --config config.yaml
 
 # Claude Code attaches to it (or spawns its own if no daemon is up)
-claude mcp add mesh7 -- mesh7 --mcp --config config.yaml
+claude mcp add --scope user mesh7 -- mesh7 --mcp --config "$PWD/config.yaml" --mcp-agent claude
 ```
 
 Apache 2.0. [github.com/KTCrisis/flux7-mesh](https://github.com/KTCrisis/flux7-mesh)
