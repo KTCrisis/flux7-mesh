@@ -386,3 +386,30 @@ func TestBridgeParallel(t *testing.T) {
 		t.Errorf("a bad value should fall back to 8, got %d", bridgeParallel())
 	}
 }
+
+// Whatever the daemon says to a notification, the client hears nothing; the
+// error of a request, or of a line that is not JSON, still reaches it.
+func TestStdioProxyDropsAnswersToNotifications(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/mcp" {
+			return
+		}
+		w.WriteHeader(http.StatusBadRequest)
+		io.WriteString(w, `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"refused"}}`)
+	}))
+	defer srv.Close()
+
+	for line, want := range map[string]int{
+		`{"jsonrpc":"2.0","method":"notifications/roots/list_changed"}`: 0,
+		`{"jsonrpc":"2.0","id":1,"method":"server/discover"}`:           1,
+		`not json`: 1,
+	} {
+		var out bytes.Buffer
+		if err := runStdioProxyWith(srv.URL, "a", "", strings.NewReader(line+"\n"), &out); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Count(out.String(), "\n"); got != want {
+			t.Errorf("%s: %d line(s) written, want %d: %s", line, got, want, out.String())
+		}
+	}
+}

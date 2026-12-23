@@ -194,6 +194,12 @@ func runStdioProxyWith(base, agentID, token string, in io.Reader, out io.Writer)
 			return fmt.Errorf("proxy: read response: %w", err)
 		}
 
+		// A daemon may refuse a notification (no session yet, headers it wants):
+		// the client asked nothing, so it must not receive an answer.
+		if isNotification(line) {
+			slog.Debug("daemon answered a notification, dropped", "status", resp.StatusCode)
+			return nil
+		}
 		writeLine(body)
 		return nil
 	}
@@ -273,6 +279,16 @@ func requestID(line []byte) (json.RawMessage, bool) {
 		return nil, false
 	}
 	return m.ID, true
+}
+
+// isNotification reports whether the line is a JSON-RPC notification: a method
+// and no id. A line that is not JSON is not one: its parse error is relayed.
+func isNotification(line []byte) bool {
+	var m struct {
+		ID     json.RawMessage `json:"id"`
+		Method string          `json:"method"`
+	}
+	return json.Unmarshal(line, &m) == nil && m.Method != "" && len(m.ID) == 0
 }
 
 // rpcErrorLine is the JSON-RPC error that answers request id when the bridge
