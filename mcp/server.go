@@ -188,6 +188,12 @@ func (s *Server) HandleRequest(req rpcRequest) rpcResponse {
 func (s *Server) HandleRequestWith(req rpcRequest, tc trace.Context) rpcResponse {
 	slog.Debug("MCP request", "method", req.Method, "id", req.ID)
 
+	// A notification is never answered, known or not: there is no id to answer
+	// to, and a strict client closes the connection on an error with a null one.
+	if req.ID == nil && strings.HasPrefix(req.Method, "notifications/") {
+		return rpcResponse{}
+	}
+
 	var resp rpcResponse
 	resp.JSONRPC = "2.0"
 	resp.ID = req.ID
@@ -222,8 +228,6 @@ func (s *Server) HandleRequestWith(req rpcRequest, tc trace.Context) rpcResponse
 		}
 		slog.Info("MCP session started", "session_id", s.SessionID)
 		resp.Result = s.handleInitialize()
-	case "notifications/initialized":
-		return rpcResponse{}
 	case "tools/list":
 		list := s.handleToolsList()
 		if modern {

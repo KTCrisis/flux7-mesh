@@ -237,6 +237,21 @@ func TestServerNotificationSkipped(t *testing.T) {
 	}
 }
 
+// Antigravity sends roots/list_changed, and closes the connection when it is
+// answered: no notification gets a response, whether the mesh knows it or not.
+func TestServerNeverAnswersANotification(t *testing.T) {
+	for _, method := range []string{"notifications/roots/list_changed", "notifications/cancelled", "notifications/of/tomorrow"} {
+		if got := sendRPC(t, testServer(), rpcRequest{JSONRPC: "2.0", Method: method}); len(got) != 0 {
+			t.Errorf("%s answered: %+v", method, got)
+		}
+	}
+	// an unknown request still gets its error
+	got := sendRPC(t, testServer(), rpcRequest{JSONRPC: "2.0", ID: float64(1), Method: "roots/unknown"})
+	if len(got) != 1 || got[0].Error == nil || got[0].Error.Code != -32601 {
+		t.Errorf("unknown request: %+v", got)
+	}
+}
+
 func TestServerMultipleRequests(t *testing.T) {
 	s := testServer()
 	responses := sendRPC(t, s,
