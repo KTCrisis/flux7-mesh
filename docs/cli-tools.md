@@ -236,11 +236,11 @@ This is the second reason the dispatcher is floored at `deny` by default.
 
 ### MCP exposure
 
-CLI tools appear as standard MCP tools in `tools/list`:
+CLI tools appear as standard MCP tools in `tools/list`. MCP clients see names without a dot (`terraform_plan`); policies and traces keep `terraform.plan`, and a call is accepted in either form:
 
 ```json
 {
-  "name": "terraform.plan",
+  "name": "terraform_plan",
   "description": "Run terraform plan",
   "inputSchema": {
     "type": "object",

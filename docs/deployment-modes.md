@@ -37,7 +37,7 @@ Claude launches mesh7 as an MCP subprocess. mesh7 launches upstream MCP servers,
 **Setup:** Just add flux7-mesh as an MCP server in Claude Code:
 
 ```bash
-claude mcp add mesh7 -- mesh7 --mcp --config config.yaml
+claude mcp add --scope user mesh7 -- mesh7 --mcp --config "$PWD/config.yaml" --mcp-agent claude
 ```
 
 ## Config 2: Solo dev + Claude + supervisor (passive)

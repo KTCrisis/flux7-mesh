@@ -59,10 +59,10 @@ This config:
 ## Run with Claude Code
 
 ```bash
-claude mcp add mesh7 -- mesh7 --mcp --config config.yaml
+claude mcp add --scope user mesh7 -- mesh7 --mcp --config "$PWD/config.yaml" --mcp-agent claude
 ```
 
-Claude Code now routes all tool calls through mesh7. Open Claude Code and try:
+`--scope user` makes the mesh available in every project; the path is absolute because Claude Code does not always start in this folder. Claude Code now reaches the filesystem server through mesh7. Its built-in tools (`Bash`, `Write`...) need the [harness hook](harness-hook.md). Open Claude Code and try:
 
 ```
 > Read the file config.yaml
@@ -75,6 +75,18 @@ This should work (policy: allow). Now try:
 ```
 
 You'll see an approval prompt. Say yes — mesh7 traces the decision.
+
+## Run with Antigravity CLI
+
+```bash
+agy mcp add mesh7 -- mesh7 --mcp --config "$PWD/config.yaml" --mcp-agent antigravity
+```
+
+This needs a mesh7 later than v0.24.0: up to that version, Antigravity drops every tool. `--mcp-agent` is the name policies and traces know the client by. Its default is `claude`: without the flag, Antigravity would get Claude's policy. Its own shell and file tools do not go through the mesh.
+
+## Tool names
+
+An MCP client sees `filesystem_read_file`; policies, traces and approvals say `filesystem.read_file`. Always write policies with the dot.
 
 ## Run standalone (HTTP mode)
 

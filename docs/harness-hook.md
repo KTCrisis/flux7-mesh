@@ -176,9 +176,9 @@ Running both is what makes the coverage add up on a coding harness.
 
 ## Why MCP tools are skipped
 
-Tools already crossing the proxy are skipped by default. The harness prefixes
-them with `mcp__<server>__` and replaces dots with underscores, so
-`terraform.__dispatch` arrives as `mcp__mesh7__terraform___dispatch`. Mapping
+Tools already crossing the proxy are skipped by default. mesh7 lists them with
+underscores in place of dots and the harness prefixes them with
+`mcp__<server>__`, so `terraform.__dispatch` arrives as `mcp__mesh7__terraform___dispatch`. Mapping
 that back is ambiguous — `filesystem_read_file` and `terraform.plan` both arrive
 as `x_y` — and deciding on a name you cannot trust is worse than not deciding.
 The proxy already evaluates these calls on their real name.

@@ -1,0 +1,9 @@
+# MCP clients get tool names without a dot
+
+- **Problem**: mesh7 listed its tools as `server.tool`. Antigravity CLI drops every tool whose name does not match `^[a-zA-Z0-9_-]{1,64}$`: connected to a mesh of 351 tools, it had none (2026-12-23). The Claude API has the same character rule; Claude Code hid the problem by replacing the dot itself.
+- **Decision**: a tool has a canonical name, `server.tool`, and a public name, the same with every other character replaced by `_`. `tools/list` gives the public name to every MCP client. `tools/call` accepts both. Policies, traces, pins, grants, approvals, `mesh.catalog` and the REST data plane (`/tool/{name}`) keep the canonical name.
+- **Why**: one spelling for all clients rather than an option per client. The dot stays inside because it says where the server ends: `searxng_searxng_web_search` does not, and a policy glob on it could match more than intended.
+- **The way back**: never computed from the text, always looked up in the catalogue. When two tools share a public name, both are listed under their canonical name and a call with the shared name is refused with the candidates: the mesh does not choose. This is logged once, as are names over 64 characters once a `mcp__mesh7__` prefix is added.
+- **Compatibility**: a client that calls with the dot is unaffected. One that compares the names of `tools/list` with dotted names sees a change, including a mesh7 whose upstream is another mesh7: its policies must name `up.server_tool`. Say so in the release notes.
+- **Limit**: the length is only a warning. A CLI subcommand that is not declared (`terraform.init` through the dispatcher) is not in the list, so it is reached with the dot only.
+- **Where**: `registry/public.go`; `virtualTools`, `handleToolsList`, `handleToolsCall`, `approvalRequiredText` in `mcp/server.go`; tests in `registry/public_test.go` and `mcp/public_names_test.go`.

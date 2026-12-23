@@ -14,7 +14,7 @@
 
 **A governance proxy between AI agents and their tools.** Policy, human approval and hash-chained traces on every tool call, without changing agent code.
 
-One Go binary, one YAML file, fail closed. Works with Claude Code, Cursor, Anthropic Managed Agents, the Agent SDK, LangChain, or anything that calls tools over MCP, HTTP or a CLI.
+One Go binary, one YAML file, fail closed. Works with Claude Code, Antigravity CLI, Cursor, Anthropic Managed Agents, the Agent SDK, LangChain, or anything that calls tools over MCP, HTTP or a CLI.
 
 Full documentation: **[docs.flux7.art/mesh7](https://docs.flux7.art/mesh7/)**
 
@@ -53,7 +53,7 @@ Off unless configured; the core above does not depend on them.
 
 ```mermaid
 flowchart LR
-    A["Agents<br/>Claude Code · Cursor · Agent SDK<br/>LangChain · Managed Agents"]
+    A["Agents<br/>Claude Code · Antigravity · Cursor<br/>Agent SDK · LangChain · Managed Agents"]
     M["mesh7<br/>identity → rate limit → policy<br/>→ approval → forward → trace"]
     T["Tools<br/>MCP servers · REST APIs (OpenAPI)<br/>CLI binaries"]
     O["Traces<br/>JSONL · OTLP"]
@@ -105,10 +105,22 @@ policies:
 
 ```bash
 mesh7 discover --config config.yaml --generate-policy   # or start from a commented draft
-claude mcp add mesh7 -- mesh7 --mcp --config config.yaml
+claude mcp add --scope user mesh7 -- mesh7 --mcp --config "$PWD/config.yaml" --mcp-agent claude
 ```
 
-Restart Claude Code: the tools are there, the rules apply, every call is traced. When a call needs approval, the agent relays an id: run `mesh7 approve <id>` (or use the [console](https://github.com/KTCrisis/flux7-console)), and its retry of the same call goes through. For a long-running daemon, OpenAPI and CLI sources, and every YAML key, see [Getting started](https://docs.flux7.art/mesh7/getting-started/) and [Configuration](https://docs.flux7.art/mesh7/configuration/).
+Restart Claude Code: the tools are there, the rules apply, every call is traced. When a call needs approval, the agent relays an id: run `mesh7 approve <id>` (or use the [console](https://github.com/KTCrisis/flux7-console)), and its retry of the same call goes through.
+
+Antigravity CLI (with a mesh7 later than v0.24.0, whose dotted tool names it drops) connects the same way, under its own name, so it gets its own policy and its own lines in the traces:
+
+```bash
+agy mcp add mesh7 -- mesh7 --mcp --config "$PWD/config.yaml" --mcp-agent antigravity
+```
+
+With the config above, `antigravity` falls under `default` and is refused everything until you write a policy for it. Both clients on one mesh, step by step: [Connect Claude Code and Antigravity](https://docs.flux7.art/guides/connect-clients/).
+
+MCP clients see tool names without a dot (`filesystem_read_file`), because several of them refuse one. Policies and traces keep `filesystem.read_file`, and a call is accepted in either form.
+
+For a long-running daemon, OpenAPI and CLI sources, and every YAML key, see [Getting started](https://docs.flux7.art/mesh7/getting-started/) and [Configuration](https://docs.flux7.art/mesh7/configuration/).
 
 ## Documentation
 
