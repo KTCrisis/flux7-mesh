@@ -2,7 +2,7 @@ module github.com/KTCrisis/flux7-mesh
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/fsnotify/fsnotify v1.10.1
