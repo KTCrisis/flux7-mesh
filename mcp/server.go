@@ -330,15 +330,16 @@ func (s *Server) alwaysDenied(t *registry.Tool) bool {
 
 // approvalRequiredText tells the agent what to relay to its user. The agent
 // cannot approve its own call (approval.resolve is operator-only), so the
-// message names the human's ways to decide and what the agent does next.
-func approvalRequiredText(id, tool string, seconds int) string {
+// message names the human's ways to decide and what the agent does next:
+// calling again under calledAs, the name the client knows.
+func approvalRequiredText(id, tool, calledAs string, seconds int) string {
 	return fmt.Sprintf("Approval required (id: %s) for %s, valid %ds.\n"+
 		"Ask the user to approve it, with one of:\n"+
 		"  mesh approve %s        (terminal)\n"+
 		"  the Approvals page of flux7-console\n"+
 		"  POST /approvals/%s/approve on the mesh HTTP port\n"+
 		"Once approved, call %s again with the same arguments: the approved call runs once.",
-		id, tool, seconds, id, id, tool)
+		id, tool, seconds, id, id, calledAs)
 }
 
 // floor is the proxy's floor for a tool (dispatcher and pin), or the
@@ -357,6 +358,13 @@ func (s *Server) applyFloors(d policy.Decision, t *registry.Tool) policy.Decisio
 		return s.Handler.ApplyFloors(d, t)
 	}
 	return policy.Tighten(d, t.DispatchFloor())
+}
+
+// virtualTools are the names this server answers itself, outside the registry.
+var virtualTools = []string{
+	"approval.resolve", "approval.pending",
+	"grant.create", "grant.list", "grant.revoke",
+	"mesh.catalog",
 }
 
 func (s *Server) handleToolsList() map[string]any {
@@ -486,6 +494,13 @@ func (s *Server) handleToolsList() map[string]any {
 		},
 	})
 
+	// Everything above works on canonical names; clients get the public ones.
+	names := s.Registry.PublicNames(virtualTools...)
+	s.Registry.WarnPublicNames(names)
+	for i := range mcpTools {
+		mcpTools[i].Name = names.Public(mcpTools[i].Name)
+	}
+
 	return map[string]any{"tools": mcpTools}
 }
 
@@ -496,11 +511,18 @@ func (s *Server) handleToolsCall(params map[string]any, tc trace.Context) (any, 
 	if tc.TraceID == "" {
 		tc = trace.NewContext("", "")
 	}
-	toolName, _ := params["name"].(string)
+	calledAs, _ := params["name"].(string)
 	arguments, _ := params["arguments"].(map[string]any)
 
-	if toolName == "" {
+	if calledAs == "" {
 		return nil, &rpcError{Code: -32602, Message: "Missing tool name"}
+	}
+
+	// From here on the tool has its canonical name, whatever the client's
+	// spelling: the policy, the traces and the approvals know no other.
+	toolName, err := s.Registry.PublicNames(virtualTools...).Canonical(calledAs)
+	if err != nil {
+		return nil, &rpcError{Code: -32602, Message: err.Error()}
 	}
 
 	// Virtual tools — handled before registry lookup, no policy evaluation
@@ -728,7 +750,7 @@ func (s *Server) handleToolsCall(params map[string]any, tc trace.Context) (any, 
 				remaining := waiting.Remaining(s.Approvals.Timeout())
 				return map[string]any{
 					"content": []map[string]any{
-						{"type": "text", "text": approvalRequiredText(waiting.ID[:8], toolName, int(remaining.Seconds()))},
+						{"type": "text", "text": approvalRequiredText(waiting.ID[:8], toolName, calledAs, int(remaining.Seconds()))},
 					},
 				}, nil
 			}
@@ -780,7 +802,7 @@ func (s *Server) handleToolsCall(params map[string]any, tc trace.Context) (any, 
 		remaining := pending.Remaining(s.Approvals.Timeout())
 		return map[string]any{
 			"content": []map[string]any{
-				{"type": "text", "text": approvalRequiredText(shortID, toolName, int(remaining.Seconds()))},
+				{"type": "text", "text": approvalRequiredText(shortID, toolName, calledAs, int(remaining.Seconds()))},
 			},
 		}, nil
 	}

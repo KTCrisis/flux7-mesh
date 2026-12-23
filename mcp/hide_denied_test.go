@@ -58,25 +58,25 @@ func hideServer(hide bool) *Server {
 
 func TestHideDeniedTools(t *testing.T) {
 	names := toolNames(t, hideServer(true))
-	for _, want := range []string{"x.open", "x.ask", "x.maybe"} {
+	for _, want := range []string{"x_open", "x_ask", "x_maybe"} {
 		if !names[want] {
 			t.Errorf("%s hidden, but the policy can let it through", want)
 		}
 	}
-	for _, gone := range []string{"x.never", "x.floored", "tf.__dispatch"} {
+	for _, gone := range []string{"x_never", "x_floored", "tf___dispatch"} {
 		if names[gone] {
 			t.Errorf("%s listed, but every path ends in deny", gone)
 		}
 	}
 	// The mesh's own tools are not policy-listed and stay.
-	if !names["mesh.catalog"] {
+	if !names["mesh_catalog"] {
 		t.Error("virtual mesh tools must stay listed")
 	}
 }
 
 func TestHideDeniedToolsOffByDefault(t *testing.T) {
 	names := toolNames(t, hideServer(false))
-	for _, n := range []string{"x.never", "x.floored", "tf.__dispatch"} {
+	for _, n := range []string{"x_never", "x_floored", "tf___dispatch"} {
 		if !names[n] {
 			t.Errorf("%s hidden with the option off", n)
 		}

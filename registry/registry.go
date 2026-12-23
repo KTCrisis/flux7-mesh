@@ -81,6 +81,8 @@ type Param struct {
 type Registry struct {
 	mu    sync.RWMutex
 	tools map[string]*Tool
+
+	warned sync.Map // public-name warnings already logged (public.go)
 }
 
 func New() *Registry {

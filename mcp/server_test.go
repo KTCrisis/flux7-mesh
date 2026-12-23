@@ -559,10 +559,10 @@ func TestServerToolsListIncludesVirtualTools(t *testing.T) {
 		found[name] = true
 	}
 
-	if !found["approval.resolve"] {
+	if !found["approval_resolve"] {
 		t.Error("approval.resolve not in tools list")
 	}
-	if !found["approval.pending"] {
+	if !found["approval_pending"] {
 		t.Error("approval.pending not in tools list")
 	}
 }
@@ -727,7 +727,7 @@ func TestUpstreamSchemaPassthrough(t *testing.T) {
 		} `json:"inputSchema"`
 	}
 	for i := range parsed.Tools {
-		if parsed.Tools[i].Name == "upstream.create_diagram" {
+		if parsed.Tools[i].Name == "upstream_create_diagram" {
 			createTool = &parsed.Tools[i]
 			break
 		}
@@ -766,7 +766,7 @@ func TestSupervisorModeHidesApprovalTools(t *testing.T) {
 	// tools/list should not contain approval tools
 	resp := s.HandleRequest(rpcRequest{JSONRPC: "2.0", ID: 1, Method: "tools/list"})
 	data, _ := json.Marshal(resp.Result)
-	if strings.Contains(string(data), "approval.resolve") {
+	if strings.Contains(string(data), "approval_resolve") {
 		t.Error("approval.resolve should be hidden in supervisor mode")
 	}
 
@@ -789,10 +789,10 @@ func TestSupervisorAgentsWhitelist(t *testing.T) {
 	// Whitelisted agent should see approval tools
 	resp := s.HandleRequest(rpcRequest{JSONRPC: "2.0", ID: 1, Method: "tools/list"})
 	data, _ := json.Marshal(resp.Result)
-	if !strings.Contains(string(data), "approval.resolve") {
+	if !strings.Contains(string(data), "approval_resolve") {
 		t.Error("supervisor agent should see approval.resolve")
 	}
-	if !strings.Contains(string(data), "approval.pending") {
+	if !strings.Contains(string(data), "approval_pending") {
 		t.Error("supervisor agent should see approval.pending")
 	}
 
@@ -813,14 +813,14 @@ func TestGrantCreateBlockedForNormalAgent(t *testing.T) {
 	// Not listed
 	resp := s.HandleRequest(rpcRequest{JSONRPC: "2.0", ID: 1, Method: "tools/list"})
 	data, _ := json.Marshal(resp.Result)
-	if strings.Contains(string(data), "grant.create") {
+	if strings.Contains(string(data), "grant_create") {
 		t.Error("normal agent should not see grant.create")
 	}
-	if strings.Contains(string(data), "grant.revoke") {
+	if strings.Contains(string(data), "grant_revoke") {
 		t.Error("normal agent should not see grant.revoke")
 	}
 	// grant.list stays visible (read-only)
-	if !strings.Contains(string(data), "grant.list") {
+	if !strings.Contains(string(data), "grant_list") {
 		t.Error("grant.list should remain visible to all agents")
 	}
 
@@ -844,7 +844,7 @@ func TestGrantCreateAllowedForSupervisor(t *testing.T) {
 
 	resp := s.HandleRequest(rpcRequest{JSONRPC: "2.0", ID: 1, Method: "tools/list"})
 	data, _ := json.Marshal(resp.Result)
-	if !strings.Contains(string(data), "grant.create") {
+	if !strings.Contains(string(data), "grant_create") {
 		t.Error("supervisor agent should see grant.create")
 	}
 
@@ -872,7 +872,7 @@ func TestSupervisorAgentsNonMatchBlocked(t *testing.T) {
 	// Non-matching agent should NOT see approval tools
 	resp := s.HandleRequest(rpcRequest{JSONRPC: "2.0", ID: 1, Method: "tools/list"})
 	data, _ := json.Marshal(resp.Result)
-	if strings.Contains(string(data), "approval.resolve") {
+	if strings.Contains(string(data), "approval_resolve") {
 		t.Error("non-supervisor agent should not see approval.resolve")
 	}
 
@@ -896,10 +896,10 @@ func TestApprovalResolveBlockedForNormalAgent(t *testing.T) {
 	// Not listed
 	resp := s.HandleRequest(rpcRequest{JSONRPC: "2.0", ID: 1, Method: "tools/list"})
 	data, _ := json.Marshal(resp.Result)
-	if strings.Contains(string(data), "approval.resolve") {
+	if strings.Contains(string(data), "approval_resolve") {
 		t.Error("normal agent should not see approval.resolve")
 	}
-	if strings.Contains(string(data), "approval.pending") {
+	if strings.Contains(string(data), "approval_pending") {
 		t.Error("normal agent should not see approval.pending")
 	}
 
