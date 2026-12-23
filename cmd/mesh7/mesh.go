@@ -367,7 +367,9 @@ func initMesh(configPath string, portOverride int, specURL, backendURL string) (
 			}
 		}
 		limiter.ReplaceLimits(newLimits)
+		logSelfWrite(cfg, policies, configPath)
 	}
+	logSelfWrite(cfg, cfg.Policies, configPath)
 	// The control plane edits policy files through the same path a hand edit
 	// takes: validated as a whole, then applied like a hot reload.
 	if _, dir, err := config.LoadPolicies(configPath); err == nil && dir != "" {

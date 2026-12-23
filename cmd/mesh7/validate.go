@@ -64,6 +64,9 @@ func runValidate(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stdout, "ok: %s\n  %d upstream server(s), %d CLI tool(s), %d policy(ies) with %d rule(s)\n  %s\n",
 		*configPath, len(cfg.MCPServers), len(cfg.CLITools), len(cfg.Policies), rules, plane)
+	for _, w := range selfWriteWarnings(cfg, cfg.Policies, *configPath) {
+		fmt.Fprintf(stderr, "warning: %s\n", w)
+	}
 	return 0
 }
 

@@ -204,6 +204,18 @@ Values that are not strings are matched on their rendered form, so a tool taking
 deliberate: the alternative would be to silently ignore every tool that takes an
 argument list.
 
+### Keep the mesh's own files out of reach
+
+An agent that can write the config, `policy_dir` or the state database can give itself any right. This happens without intent: a filesystem server opened on your home directory contains them, and `filesystem.*: allow` includes the writes.
+
+mesh7 looks for it at start, at each policy reload and in `mesh7 validate`:
+
+```
+warning: policy "audit" lets agent "audit" change the mesh's own files without approval: filesystem.write_file on /home/me/.config/mesh7/config.yaml. ...
+```
+
+It asks the policy engine about those exact paths, so a write allowed only under `/home/me/projects/` raises nothing. It is a warning: the config still loads. It covers stdio servers that take their directories as arguments and use the usual names (`write_file`, `edit_file`, `move_file`, `append_file`, `copy_file`, `delete_file`). It does not see other tools that write files, CLI tools, or an agent with its own shell.
+
 ## Rate limiting
 
 Per-policy rate limits protect against runaway loops:
